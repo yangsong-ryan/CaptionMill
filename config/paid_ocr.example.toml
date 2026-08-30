@@ -1,0 +1,14 @@
+# CaptionMill：复制为 config/paid_ocr.toml 后再启用。
+# API Key 写在同目录的 secrets.env 中，不要写在本文件。
+
+[paid_ocr]
+enabled = true
+provider = "aliyun_bailian"
+model = "qwen3-vl-flash"
+secrets_file = "secrets.env"
+confidence_threshold = 0.95
+request_timeout_seconds = 30
+max_requests_per_video = 50
+max_retries = 2
+retry_backoff_seconds = 1.0
+require_all_reviews = true

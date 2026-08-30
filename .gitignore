@@ -1,0 +1,19 @@
+.DS_Store
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.coverage
+dist/
+build/
+*.egg-info/
+*.ses
+
+# Runtime data stays outside the code repository by default.
+data/
+
+# 付费 OCR 配置可能关联密钥，不能提交到 Git 仓库。
+config/paid_ocr.toml
+
+# 本机真实密钥不提交；secrets.env.example 作为填写示例保留在仓库中。
+config/secrets.env

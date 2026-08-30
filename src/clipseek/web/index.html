@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClipSeek 本地批量视频 OCR</title>
+  <style>
+    :root { color-scheme: light; --blue:#2563eb; --line:#dbe2ea; --muted:#64748b; --bg:#f4f7fb; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:"Microsoft YaHei",system-ui,sans-serif; background:var(--bg); color:#172033; }
+    main { max-width:1400px; margin:0 auto; padding:28px; }
+    h1 { margin:0 0 6px; font-size:26px; }
+    .intro { margin:0 0 22px; color:var(--muted); }
+    .card { background:white; border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:16px; box-shadow:0 3px 12px #1e293b0b; }
+    .grid { display:grid; grid-template-columns:140px minmax(240px,1fr); gap:12px; align-items:center; }
+    label { font-weight:600; }
+    input[type=text], input[type=number] { width:100%; padding:10px 12px; border:1px solid #cbd5e1; border-radius:7px; font-size:14px; }
+    input[type=number] { width:100px; }
+    .options { display:flex; gap:24px; align-items:center; flex-wrap:wrap; }
+    .actions { display:flex; gap:9px; flex-wrap:wrap; margin-top:16px; }
+    button { border:0; border-radius:7px; padding:10px 15px; font-weight:600; cursor:pointer; background:#e2e8f0; color:#1e293b; }
+    button.primary { background:var(--blue); color:white; }
+    button.danger { background:#dc2626; color:white; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    .notice { padding:11px 13px; border-radius:7px; background:#eff6ff; color:#1d4ed8; margin-top:14px; }
+    .error { background:#fef2f2; color:#b91c1c; }
+    .stats { display:grid; grid-template-columns:repeat(4,minmax(100px,1fr)); gap:10px; margin-bottom:14px; }
+    .stat { border:1px solid var(--line); border-radius:9px; padding:12px; }
+    .stat span { display:block; color:var(--muted); font-size:13px; }
+    .stat strong { font-size:24px; }
+    .table-wrap { overflow:auto; max-height:58vh; border:1px solid var(--line); border-radius:8px; }
+    table { border-collapse:collapse; width:100%; min-width:1000px; font-size:13px; }
+    th,td { padding:10px; text-align:left; border-bottom:1px solid #e8edf3; vertical-align:top; }
+    th { position:sticky; top:0; background:#f8fafc; z-index:1; }
+    td.path { max-width:330px; word-break:break-all; color:#475569; }
+    .badge { display:inline-block; border-radius:999px; padding:3px 9px; font-weight:700; }
+    .PENDING { background:#f1f5f9; color:#475569; }
+    .RUNNING { background:#dbeafe; color:#1d4ed8; }
+    .SUCCESS { background:#dcfce7; color:#15803d; }
+    .FAILED { background:#fee2e2; color:#b91c1c; }
+    @media(max-width:700px){ main{padding:14px}.grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr} }
+  </style>
+</head>
+<body>
+<main>
+  <h1>ClipSeek 本地批量视频 OCR</h1>
+  <p class="intro">视频在本机读取，正式结果只写入你指定的输出目录。</p>
+
+  <section class="card">
+    <div class="grid">
+      <label for="inputDir">视频文件夹</label>
+      <input id="inputDir" type="text" placeholder="例如 D:\Videos\佛学视频">
+      <label for="outputRoot">输出文件夹</label>
+      <input id="outputRoot" type="text" placeholder="例如 D:\ClipSeek-Output">
+      <label>处理设置</label>
+      <div class="options">
+        <span>并发进程 <input id="workers" type="number" min="1" max="8" value="2"></span>
+        <span>跳过片头 <input id="skipStart" type="number" min="0" value="10"> 秒</span>
+        <span>跳过片尾 <input id="skipEnd" type="number" min="0" value="35"> 秒</span>
+        <label><input id="paidReview" type="checkbox" checked> 启用百炼低置信度复核</label>
+      </div>
+    </div>
+    <div class="actions">
+      <button id="scanBtn">扫描文件夹</button>
+      <button id="startBtn" class="primary">开始处理等待任务</button>
+      <button id="stopBtn" class="danger" disabled>安全停止</button>
+      <button id="refreshBtn">刷新清单</button>
+      <button id="resetBtn">重新处理选中任务</button>
+      <button id="openBtn">打开输出文件夹</button>
+    </div>
+    <div id="message" class="notice">请填写输入和输出文件夹。</div>
+  </section>
+
+  <section class="card">
+    <div class="stats">
+      <div class="stat"><span>等待</span><strong id="pendingCount">0</strong></div>
+      <div class="stat"><span>处理中</span><strong id="runningCount">0</strong></div>
+      <div class="stat"><span>成功</span><strong id="successCount">0</strong></div>
+      <div class="stat"><span>失败</span><strong id="failedCount">0</strong></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th><input id="selectAll" type="checkbox"></th><th>ID</th><th>Video ID</th><th>相对路径</th><th>状态</th><th>尝试次数</th><th>结果目录</th><th>错误</th></tr></thead>
+        <tbody id="jobRows"><tr><td colspan="8">尚未扫描任务</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+<script>
+const TOKEN = "__CLIPSEEK_TOKEN__";
+const $ = id => document.getElementById(id);
+let running = false;
+
+async function api(path, options={}) {
+  options.headers = {...(options.headers||{}), "X-ClipSeek-Token":TOKEN};
+  if (options.body) options.headers["Content-Type"] = "application/json";
+  const response = await fetch(path, options);
+  const data = await response.json();
+  if (!response.ok || data.ok === false) throw new Error(data.error || "请求失败");
+  return data;
+}
+function paths() {
+  const input_dir = $("inputDir").value.trim();
+  const output_root = $("outputRoot").value.trim();
+  if (!input_dir || !output_root) throw new Error("请填写视频文件夹和输出文件夹");
+  return {input_dir, output_root};
+}
+function show(text, error=false) { $("message").textContent=text; $("message").className="notice"+(error?" error":""); }
+function setRunning(value) {
+  running=value; $("startBtn").disabled=value; $("scanBtn").disabled=value;
+  $("resetBtn").disabled=value; $("stopBtn").disabled=!value;
+}
+async function refreshJobs() {
+  const output_root=$("outputRoot").value.trim();
+  if (!output_root) return;
+  const data=await api("/api/jobs?output_root="+encodeURIComponent(output_root));
+  const c=data.counts||{};
+  $("pendingCount").textContent=c.PENDING||0; $("runningCount").textContent=c.RUNNING||0;
+  $("successCount").textContent=c.SUCCESS||0; $("failedCount").textContent=c.FAILED||0;
+  $("jobRows").innerHTML=data.jobs.length?data.jobs.map(j=>`<tr>
+    <td><input class="job-check" type="checkbox" value="${j.id}"></td><td>${j.id}</td>
+    <td class="path">${escapeHtml(j.video_id||"")}</td><td class="path">${escapeHtml(j.source_relative_path||j.filename)}</td><td><span class="badge ${j.status}">${statusText(j.status)}</span></td>
+    <td>${j.attempts}</td><td class="path">${escapeHtml(j.output_directory||"")}</td>
+    <td class="path">${escapeHtml(j.error||"")}</td></tr>`).join(""):'<tr><td colspan="8">没有任务</td></tr>';
+}
+function escapeHtml(value){ const d=document.createElement("div"); d.textContent=String(value); return d.innerHTML; }
+function statusText(s){ return {PENDING:"等待",RUNNING:"处理中",SUCCESS:"成功",FAILED:"失败"}[s]||s; }
+async function refreshStatus(){
+  try { const s=await api("/api/status"); setRunning(s.running); show(s.message,!!s.last_error); if(s.running) await refreshJobs(); }
+  catch(e){ show(e.message,true); }
+}
+$("scanBtn").onclick=async()=>{try{show("正在扫描……");const d=await api("/api/scan",{method:"POST",body:JSON.stringify(paths())});show(`扫描完成：发现 ${d.discovered} 个视频，恢复 ${d.recovered} 个中断任务`);await refreshJobs();}catch(e){show(e.message,true)}};
+$("startBtn").onclick=async()=>{try{const p={...paths(),workers:Number($("workers").value),skip_start:Number($("skipStart").value),skip_end:Number($("skipEnd").value),enable_paid_review:$("paidReview").checked};await api("/api/run",{method:"POST",body:JSON.stringify(p)});setRunning(true);show("批量处理已经开始");}catch(e){show(e.message,true)}};
+$("stopBtn").onclick=async()=>{try{await api("/api/stop",{method:"POST",body:"{}"});show("已请求安全停止，正在处理的视频结束后停止");}catch(e){show(e.message,true)}};
+$("refreshBtn").onclick=()=>refreshJobs().catch(e=>show(e.message,true));
+$("resetBtn").onclick=async()=>{try{const ids=[...document.querySelectorAll(".job-check:checked")].map(x=>Number(x.value));if(!ids.length)throw new Error("请先选择任务");if(!confirm(`确定删除 ${ids.length} 个任务的旧结果并重新处理吗？`))return;await api("/api/reset",{method:"POST",body:JSON.stringify({output_root:paths().output_root,job_ids:ids})});show("所选任务已恢复为等待状态");await refreshJobs();}catch(e){show(e.message,true)}};
+$("openBtn").onclick=async()=>{try{await api("/api/open-output",{method:"POST",body:JSON.stringify({output_root:paths().output_root})});}catch(e){show(e.message,true)}};
+$("selectAll").onchange=e=>document.querySelectorAll(".job-check").forEach(x=>x.checked=e.target.checked);
+setInterval(refreshStatus,2000);
+</script>
+</body>
+</html>
