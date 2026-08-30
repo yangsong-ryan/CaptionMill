@@ -46,7 +46,7 @@ class RapidOcrEngine:
             from rapidocr import RapidOCR
         except ImportError as exc:
             raise RuntimeError(
-                "尚未安装 RapidOCR，请先安装 ClipSeek 项目依赖。"
+                "尚未安装 RapidOCR，请先安装 CaptionMill 项目依赖。"
             ) from exc
         self._engine = RapidOCR()
 

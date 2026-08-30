@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from clipseek.paid_ocr.aliyun_bailian import AliyunBailianVisionProvider
-from clipseek.paid_ocr.base import PaidOcrProvider
-from clipseek.paid_ocr.config import PaidOcrConfig
+from captionmill.paid_ocr.aliyun_bailian import AliyunBailianVisionProvider
+from captionmill.paid_ocr.base import PaidOcrProvider
+from captionmill.paid_ocr.config import PaidOcrConfig
 
 
 def create_paid_ocr_provider(config: PaidOcrConfig) -> PaidOcrProvider:

@@ -9,7 +9,7 @@ from typing import Any
 import cv2
 import requests
 
-from clipseek.paid_ocr.base import PaidOcrResult
+from captionmill.paid_ocr.base import PaidOcrResult
 
 
 _PROMPT = """你是视频硬字幕复核器。

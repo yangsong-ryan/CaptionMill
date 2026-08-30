@@ -3,13 +3,13 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "clipseek"
+name = "captionmill"
 version = "0.1.0"
 description = "可靠的本地批量视频硬字幕提取工具"
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
-authors = [{ name = "ClipSeek Contributors" }]
+authors = [{ name = "CaptionMill Contributors" }]
 dependencies = [
   "onnxruntime>=1.29,<2",
   "rapidocr>=3.9,<4",
@@ -17,13 +17,13 @@ dependencies = [
 ]
 
 [project.scripts]
-clipseek = "clipseek.cli:main"
+captionmill = "captionmill.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.setuptools.package-data]
-clipseek = ["web/*.html"]
+captionmill = ["web/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,11 +1,8 @@
-# CaptionMill（原 ClipSeek）
+# CaptionMill
 
 CaptionMill 是一个在本地批量提取视频硬字幕的工具。它读取用户选择的视频目录，
 通过 OCR 将画面中的字幕转换为带时间戳的 JSON 和 SRT，并为每个视频保存可移植的
 原数据。输出可继续用于全文检索、RAG、数据分析或其他程序；本项目本身不负责视频检索。
-
-> 项目正在从 `ClipSeek` 改名为 `CaptionMill`。当前 Python 包名和命令暂时仍为
-> `clipseek`，创建 GitHub 仓库后再统一迁移，避免文档、代码和仓库地址分两次变化。
 
 ## 核心能力
 
@@ -63,7 +60,7 @@ py -3.11 -m venv .venv
 macOS 或 Linux：
 
 ```bash
-.venv/bin/clipseek web
+.venv/bin/captionmill web
 ```
 
 Windows 可以双击：
@@ -76,7 +73,7 @@ scripts\start_web_windows.bat
 占用，可以换一个端口：
 
 ```bash
-.venv/bin/clipseek web --port 8766
+.venv/bin/captionmill web --port 8766
 ```
 
 在页面中填写视频根目录、输出目录和并发数，先扫描清单，再开始处理。8 核电脑建议从
@@ -101,7 +98,7 @@ scripts\start_web_windows.bat
 
 ```text
 Output/
-├── clipseek.db
+├── captionmill.db
 └── 2022/禅修课程/第一讲.mp4/
     ├── subtitle.json
     ├── subtitle.srt
@@ -133,19 +130,19 @@ Output/
 
 ```bash
 # 扫描目录
-.venv/bin/clipseek batch-scan --input /path/to/videos --output-root /path/to/output
+.venv/bin/captionmill batch-scan --input /path/to/videos --output-root /path/to/output
 
 # 使用两个进程处理等待任务
-.venv/bin/clipseek batch-run \
+.venv/bin/captionmill batch-run \
   --input /path/to/videos \
   --output-root /path/to/output \
   --workers 2
 
 # 查看任务清单
-.venv/bin/clipseek batch-list --output-root /path/to/output
+.venv/bin/captionmill batch-list --output-root /path/to/output
 
 # 删除指定任务的旧结果并恢复为等待处理
-.venv/bin/clipseek batch-reset \
+.venv/bin/captionmill batch-reset \
   --output-root /path/to/output \
   --job-id 3 8 12
 ```
@@ -153,19 +150,19 @@ Output/
 ## 处理单个视频
 
 ```bash
-.venv/bin/clipseek process \
+.venv/bin/captionmill process \
   --video /path/to/example.mp4 \
   --skip-start 10 \
   --skip-end 35
 ```
 
-不填写 `--output` 时，程序会在视频旁边创建以 `.clipseek` 结尾的结果目录；批量处理
+不填写 `--output` 时，程序会在视频旁边创建以 `.captionmill` 结尾的结果目录；批量处理
 始终写入指定输出根目录。`--skip-start` 和 `--skip-end` 只过滤最终字幕，不修改视频。
 
 如果只想重新过滤已有结果，不重新执行 OCR：
 
 ```bash
-.venv/bin/clipseek filter-output \
+.venv/bin/captionmill filter-output \
   --output /path/to/existing-result \
   --skip-start 10 \
   --skip-end 35
@@ -190,7 +187,7 @@ DASHSCOPE_API_KEY="你的百炼 API Key"
 运行时明确传入配置：
 
 ```bash
-.venv/bin/clipseek batch-run \
+.venv/bin/captionmill batch-run \
   --input /path/to/videos \
   --output-root /path/to/output \
   --workers 2 \
@@ -206,9 +203,9 @@ DASHSCOPE_API_KEY="你的百炼 API Key"
 ## 辅助命令
 
 ```bash
-.venv/bin/clipseek inspect --video /path/to/example.mp4
-.venv/bin/clipseek sample --video /path/to/example.mp4 --output /path/to/samples
-.venv/bin/clipseek ocr-directory \
+.venv/bin/captionmill inspect --video /path/to/example.mp4
+.venv/bin/captionmill sample --video /path/to/example.mp4 --output /path/to/samples
+.venv/bin/captionmill ocr-directory \
   --input /path/to/samples/subtitle \
   --output /path/to/ocr.json
 ```
@@ -219,7 +216,7 @@ DASHSCOPE_API_KEY="你的百炼 API Key"
 CaptionMill/
 ├── config/                 # 百炼配置和密钥示例
 ├── scripts/                # Windows 启动脚本
-├── src/clipseek/           # 当前 Python 程序包（待统一改名）
+├── src/captionmill/        # Python 程序包
 │   ├── ocr/                # 本地 OCR
 │   ├── paid_ocr/           # 可选云端复核
 │   ├── pipeline/           # 单视频字幕流水线
@@ -232,4 +229,4 @@ CaptionMill/
 └── README.md
 ```
 
-详细架构和改名影响见 [docs/项目架构与改名说明.md](docs/项目架构与改名说明.md)。
+详细设计见 [docs/项目架构.md](docs/项目架构.md)。

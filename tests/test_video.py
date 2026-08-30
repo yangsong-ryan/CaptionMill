@@ -1,12 +1,12 @@
 import unittest
 from pathlib import Path
 
-from clipseek.pipeline.video import (
+from captionmill.pipeline.video import (
     NormalizedRoi,
     parse_filename_metadata,
     representative_timestamps,
 )
-from clipseek.ocr.rapid import OcrFragment, merge_fragments
+from captionmill.ocr.rapid import OcrFragment, merge_fragments
 
 
 class NormalizedRoiTests(unittest.TestCase):

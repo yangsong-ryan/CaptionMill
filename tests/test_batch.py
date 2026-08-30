@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from clipseek.batch import (
+from captionmill.batch import (
     BatchManager,
     BatchSettings,
     JobStore,
@@ -31,7 +31,7 @@ def write_valid_output(video_path, output_dir, **_kwargs):
 class JobStoreTests(unittest.TestCase):
     def test_migrates_existing_database_without_portable_path_columns(self):
         with tempfile.TemporaryDirectory() as directory:
-            database = Path(directory) / "clipseek.db"
+            database = Path(directory) / "captionmill.db"
             connection = sqlite3.connect(database)
             connection.execute(
                 """
@@ -76,7 +76,7 @@ class JobStoreTests(unittest.TestCase):
             videos.mkdir()
             (videos / "第一集.mp4").write_bytes(b"video")
             (videos / "说明.txt").write_text("ignore", encoding="utf-8")
-            with JobStore(root / "output" / "clipseek.db") as store:
+            with JobStore(root / "output" / "captionmill.db") as store:
                 self.assertEqual(store.scan_directory(videos), 1)
                 job = store.list_jobs()[0]
                 self.assertEqual(job["status"], "PENDING")
@@ -175,7 +175,7 @@ class TransactionalOutputTests(unittest.TestCase):
             output_root = root / "output"
             relative = "2022/课程/第一讲.mp4"
             settings = BatchSettings(output_root=str(output_root))
-            with patch("clipseek.batch.process_video", side_effect=write_valid_output):
+            with patch("captionmill.batch.process_video", side_effect=write_valid_output):
                 result = run_video_job(
                     1,
                     str(video),
@@ -196,7 +196,7 @@ class TransactionalOutputTests(unittest.TestCase):
             video = root / "视频.mp4"
             video.write_bytes(b"video")
             settings = BatchSettings(output_root=str(root / "output"))
-            with patch("clipseek.batch.process_video", side_effect=write_valid_output):
+            with patch("captionmill.batch.process_video", side_effect=write_valid_output):
                 result = run_video_job(
                     1,
                     str(video),
@@ -219,7 +219,7 @@ class TransactionalOutputTests(unittest.TestCase):
             video.write_bytes(b"video")
             settings = BatchSettings(output_root=str(root / "output"))
             with patch(
-                "clipseek.batch.process_video", side_effect=RuntimeError("网络中断")
+                "captionmill.batch.process_video", side_effect=RuntimeError("网络中断")
             ):
                 result = run_video_job(
                     1,
@@ -245,7 +245,7 @@ class NestedDirectoryTests(unittest.TestCase):
             nested.mkdir(parents=True)
             video = nested / "第一讲.mp4"
             video.write_bytes(b"video")
-            with JobStore(root / "output" / "clipseek.db") as store:
+            with JobStore(root / "output" / "captionmill.db") as store:
                 self.assertEqual(store.scan_directory(input_root), 1)
                 job = store.list_jobs()[0]
                 expected = "2022/禅修课程/第一讲.mp4"
@@ -270,7 +270,7 @@ class NestedDirectoryTests(unittest.TestCase):
             input_root = Path(directory) / "videos"
             input_root.mkdir()
             output_root = input_root / "output"
-            with JobStore(output_root / "clipseek.db") as store:
+            with JobStore(output_root / "captionmill.db") as store:
                 with self.assertRaises(ValueError):
                     store.scan_directory(input_root)
 

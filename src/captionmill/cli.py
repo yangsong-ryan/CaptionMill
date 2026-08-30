@@ -6,16 +6,16 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from clipseek.batch import BatchManager, BatchSettings
-from clipseek.pipeline.video import (
+from captionmill.batch import BatchManager, BatchSettings
+from captionmill.pipeline.video import (
     NormalizedRoi,
     VideoToolError,
     extract_frame,
     probe_video,
     representative_timestamps,
 )
-from clipseek.ocr import RapidOcrEngine
-from clipseek.pipeline.subtitles import filter_existing_output, process_video
+from captionmill.ocr import RapidOcrEngine
+from captionmill.pipeline.subtitles import filter_existing_output, process_video
 
 
 def _roi_from_args(args: argparse.Namespace) -> NormalizedRoi:
@@ -208,7 +208,7 @@ def _batch_reset(args: argparse.Namespace) -> int:
 
 
 def _web(args: argparse.Namespace) -> int:
-    from clipseek.webserver import serve_web
+    from captionmill.webserver import serve_web
 
     serve_web(port=args.port, open_browser=not args.no_browser)
     return 0
@@ -216,7 +216,7 @@ def _web(args: argparse.Namespace) -> int:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="clipseek", description="可靠的本地批量视频硬字幕提取工具"
+        prog="captionmill", description="可靠的本地批量视频硬字幕提取工具"
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 

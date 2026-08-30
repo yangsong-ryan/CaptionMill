@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from clipseek.pipeline.subtitles import (
+from captionmill.pipeline.subtitles import (
     SubtitleObservation,
     build_cues,
     default_output_dir,
@@ -14,7 +14,7 @@ from clipseek.pipeline.subtitles import (
     texts_similar,
     process_video,
 )
-from clipseek.pipeline.video import VideoMetadata
+from captionmill.pipeline.video import VideoMetadata
 
 
 class SubtitleTimelineTests(unittest.TestCase):
@@ -59,7 +59,7 @@ class SubtitleTimelineTests(unittest.TestCase):
         self.assertEqual(filtered[0].id, 1)
 
     def test_uses_full_video_stem_as_default_output_directory(self) -> None:
-        video = Path("/tmp/clipseek-data/raw/videos/220626 №51657 标题 1080P.mp4")
+        video = Path("/tmp/captionmill-data/raw/videos/220626 №51657 标题 1080P.mp4")
         output = default_output_dir(video)
         self.assertEqual(output.name, "220626 №51657 标题 1080P")
 
@@ -89,7 +89,7 @@ class SubtitleTimelineTests(unittest.TestCase):
                 pixel_format="yuv420p",
             )
             with patch(
-                "clipseek.pipeline.subtitles.observe_video",
+                "captionmill.pipeline.subtitles.observe_video",
                 return_value=(metadata, []),
             ):
                 process_video(

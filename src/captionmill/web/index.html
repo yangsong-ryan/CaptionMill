@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ClipSeek 本地批量视频 OCR</title>
+  <title>CaptionMill 本地批量视频 OCR</title>
   <style>
     :root { color-scheme: light; --blue:#2563eb; --line:#dbe2ea; --muted:#64748b; --bg:#f4f7fb; }
     * { box-sizing: border-box; }
@@ -43,7 +43,7 @@
 </head>
 <body>
 <main>
-  <h1>ClipSeek 本地批量视频 OCR</h1>
+  <h1>CaptionMill 本地批量视频 OCR</h1>
   <p class="intro">视频在本机读取，正式结果只写入你指定的输出目录。</p>
 
   <section class="card">
@@ -51,7 +51,7 @@
       <label for="inputDir">视频文件夹</label>
       <input id="inputDir" type="text" placeholder="例如 D:\Videos\佛学视频">
       <label for="outputRoot">输出文件夹</label>
-      <input id="outputRoot" type="text" placeholder="例如 D:\ClipSeek-Output">
+      <input id="outputRoot" type="text" placeholder="例如 D:\CaptionMill-Output">
       <label>处理设置</label>
       <div class="options">
         <span>并发进程 <input id="workers" type="number" min="1" max="8" value="2"></span>
@@ -87,12 +87,12 @@
   </section>
 </main>
 <script>
-const TOKEN = "__CLIPSEEK_TOKEN__";
+const TOKEN = "__CAPTIONMILL_TOKEN__";
 const $ = id => document.getElementById(id);
 let running = false;
 
 async function api(path, options={}) {
-  options.headers = {...(options.headers||{}), "X-ClipSeek-Token":TOKEN};
+  options.headers = {...(options.headers||{}), "X-CaptionMill-Token":TOKEN};
   if (options.body) options.headers["Content-Type"] = "application/json";
   const response = await fetch(path, options);
   const data = await response.json();

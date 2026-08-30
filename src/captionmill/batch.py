@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 from typing import Any, Callable, Iterable
 
-from clipseek.pipeline.subtitles import process_video
+from captionmill.pipeline.subtitles import process_video
 
 
 VIDEO_EXTENSIONS = {".mp4", ".mkv", ".mov", ".avi", ".m4v", ".webm"}
@@ -475,7 +475,7 @@ class BatchManager:
     def __init__(self, output_root: Path) -> None:
         self.output_root = output_root.expanduser().resolve()
         self.output_root.mkdir(parents=True, exist_ok=True)
-        self.store = JobStore(self.output_root / "clipseek.db")
+        self.store = JobStore(self.output_root / "captionmill.db")
 
     def close(self) -> None:
         self.store.close()

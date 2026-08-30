@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 
-from clipseek.batch import BatchManager, BatchSettings
+from captionmill.batch import BatchManager, BatchSettings
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
@@ -55,7 +55,7 @@ class WebApplicationState:
             self.message = "正在准备批量任务"
             self.stop_event.clear()
         self.worker_thread = threading.Thread(
-            target=self._run_batch, args=(payload,), daemon=True, name="clipseek-web-batch"
+            target=self._run_batch, args=(payload,), daemon=True, name="captionmill-web-batch"
         )
         self.worker_thread.start()
 
@@ -130,17 +130,17 @@ class WebApplicationState:
                 self.running = False
 
 
-class ClipSeekWebServer(ThreadingHTTPServer):
+class CaptionMillWebServer(ThreadingHTTPServer):
     daemon_threads = True
 
     def __init__(self, address: tuple[str, int]) -> None:
-        super().__init__(address, ClipSeekRequestHandler)
+        super().__init__(address, CaptionMillRequestHandler)
         self.app_state = WebApplicationState()
         self.session_token = secrets.token_urlsafe(32)
 
 
-class ClipSeekRequestHandler(BaseHTTPRequestHandler):
-    server: ClipSeekWebServer
+class CaptionMillRequestHandler(BaseHTTPRequestHandler):
+    server: CaptionMillWebServer
 
     def log_message(self, format_value: str, *args: object) -> None:
         print(f"Web: {format_value % args}")
@@ -166,7 +166,7 @@ class ClipSeekRequestHandler(BaseHTTPRequestHandler):
 
     def _authorized(self) -> bool:
         return secrets.compare_digest(
-            self.headers.get("X-ClipSeek-Token", ""), self.server.session_token
+            self.headers.get("X-CaptionMill-Token", ""), self.server.session_token
         )
 
     def _read_json(self) -> dict[str, Any]:
@@ -182,7 +182,7 @@ class ClipSeekRequestHandler(BaseHTTPRequestHandler):
         parsed = urlparse(self.path)
         if parsed.path == "/":
             template = (WEB_ROOT / "index.html").read_text(encoding="utf-8")
-            body = template.replace("__CLIPSEEK_TOKEN__", self.server.session_token).encode(
+            body = template.replace("__CAPTIONMILL_TOKEN__", self.server.session_token).encode(
                 "utf-8"
             )
             self.send_response(HTTPStatus.OK)
@@ -208,7 +208,7 @@ class ClipSeekRequestHandler(BaseHTTPRequestHandler):
                 self._send_json({"ok": True, "counts": {}, "jobs": []})
                 return
             output_root = Path(output_root_value).expanduser().resolve()
-            database = output_root / "clipseek.db"
+            database = output_root / "captionmill.db"
             if not database.is_file():
                 self._send_json({"ok": True, "counts": {}, "jobs": []})
                 return
@@ -300,16 +300,16 @@ class ClipSeekRequestHandler(BaseHTTPRequestHandler):
 def serve_web(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
     if host not in {"127.0.0.1", "localhost", "::1"}:
         raise ValueError("为了保护本地文件，Web 前台只允许绑定本机地址")
-    server = ClipSeekWebServer((host, port))
+    server = CaptionMillWebServer((host, port))
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"ClipSeek 本地前台已启动：{url}")
+    print(f"CaptionMill 本地前台已启动：{url}")
     print("按 Ctrl+C 可以关闭。视频和任务数据不会上传到这个网页。")
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:
-        print("正在关闭 ClipSeek 本地前台……")
+        print("正在关闭 CaptionMill 本地前台……")
     finally:
         server.app_state.request_stop()
         server.server_close()

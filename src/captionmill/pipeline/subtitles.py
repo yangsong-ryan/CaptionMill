@@ -12,13 +12,13 @@ from typing import Any
 
 import cv2
 
-from clipseek.ocr import RapidOcrEngine
-from clipseek.paid_ocr import (
+from captionmill.ocr import RapidOcrEngine
+from captionmill.paid_ocr import (
     PaidOcrProvider,
     create_paid_ocr_provider,
     load_paid_ocr_config,
 )
-from clipseek.pipeline.video import NormalizedRoi, VideoMetadata, probe_video
+from captionmill.pipeline.video import NormalizedRoi, VideoMetadata, probe_video
 
 
 @dataclass(frozen=True)
@@ -363,7 +363,7 @@ def default_output_dir(video_path: Path) -> Path:
     if video_path.parent.name == "videos" and video_path.parent.parent.name == "raw":
         data_root = video_path.parent.parent.parent
         return data_root / "processed" / "subtitles" / video_path.stem
-    return video_path.parent / f"{video_path.stem}.clipseek"
+    return video_path.parent / f"{video_path.stem}.captionmill"
 
 
 def observe_video(

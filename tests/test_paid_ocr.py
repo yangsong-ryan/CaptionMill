@@ -6,15 +6,15 @@ from unittest.mock import patch
 
 import numpy as np
 
-from clipseek.paid_ocr.aliyun_bailian import AliyunBailianVisionProvider
-from clipseek.paid_ocr.base import PaidOcrResult
-from clipseek.paid_ocr.config import load_paid_ocr_config
-from clipseek.pipeline.subtitles import (
+from captionmill.paid_ocr.aliyun_bailian import AliyunBailianVisionProvider
+from captionmill.paid_ocr.base import PaidOcrResult
+from captionmill.paid_ocr.config import load_paid_ocr_config
+from captionmill.pipeline.subtitles import (
     SubtitleCue,
     needs_paid_review,
     review_cues_with_paid_ocr,
 )
-from clipseek.pipeline.video import NormalizedRoi
+from captionmill.pipeline.video import NormalizedRoi
 
 
 class FakeResponse:
@@ -87,7 +87,7 @@ class PaidOcrReviewTests(unittest.TestCase):
         high = SubtitleCue(2, 2.0, 3.0, "正确字幕", 0.99, 2)
         provider = FakePaidProvider()
         with patch(
-            "clipseek.pipeline.subtitles.cv2.VideoCapture", return_value=FakeCapture()
+            "captionmill.pipeline.subtitles.cv2.VideoCapture", return_value=FakeCapture()
         ):
             reviewed, summary = review_cues_with_paid_ocr(
                 Path("video.mp4"),
@@ -115,7 +115,7 @@ class PaidOcrReviewTests(unittest.TestCase):
         provider = FakePaidProvider()
         capture = FakeCapture()
         with patch(
-            "clipseek.pipeline.subtitles.cv2.VideoCapture", return_value=capture
+            "captionmill.pipeline.subtitles.cv2.VideoCapture", return_value=capture
         ):
             review_cues_with_paid_ocr(
                 Path("video.mp4"), [cue], NormalizedRoi(), provider, 0.95, 50
@@ -127,7 +127,7 @@ class PaidOcrReviewTests(unittest.TestCase):
         provider = FakePaidProvider()
         provider.recognize = lambda _image: PaidOcrResult("", None, provider.name)
         with patch(
-            "clipseek.pipeline.subtitles.cv2.VideoCapture", return_value=FakeCapture()
+            "captionmill.pipeline.subtitles.cv2.VideoCapture", return_value=FakeCapture()
         ):
             reviewed, summary = review_cues_with_paid_ocr(
                 Path("video.mp4"), [cue], NormalizedRoi(), provider, 0.95, 50
@@ -147,7 +147,7 @@ class AliyunBailianProviderTests(unittest.TestCase):
         with patch.dict(
             os.environ, {"DASHSCOPE_API_KEY": "test-api-key"}, clear=False
         ), patch(
-            "clipseek.paid_ocr.aliyun_bailian.requests.post", return_value=response
+            "captionmill.paid_ocr.aliyun_bailian.requests.post", return_value=response
         ) as request:
             provider = AliyunBailianVisionProvider()
             result = provider.recognize(np.zeros((100, 300, 3), dtype=np.uint8))
