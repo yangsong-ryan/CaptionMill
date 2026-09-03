@@ -387,15 +387,30 @@ class JobStore:
         self.connection.commit()
         return len(videos)
 
-    def list_jobs(self, statuses: Iterable[str] | None = None) -> list[dict[str, Any]]:
+    def list_jobs(
+        self,
+        statuses: Iterable[str] | None = None,
+        job_ids: Iterable[int] | None = None,
+    ) -> list[dict[str, Any]]:
+        """按状态和可选任务编号读取任务；不提供编号表示不限制范围。"""
+        clauses: list[str] = []
+        values: list[Any] = []
         if statuses:
-            values = tuple(statuses)
-            placeholders = ",".join("?" for _ in values)
-            rows = self.connection.execute(
-                f"SELECT * FROM jobs WHERE status IN ({placeholders}) ORDER BY id", values
-            ).fetchall()
-        else:
-            rows = self.connection.execute("SELECT * FROM jobs ORDER BY id").fetchall()
+            status_values = tuple(statuses)
+            clauses.append(
+                f"status IN ({','.join('?' for _ in status_values)})"
+            )
+            values.extend(status_values)
+        if job_ids is not None:
+            id_values = tuple(dict.fromkeys(int(job_id) for job_id in job_ids))
+            if not id_values:
+                return []
+            clauses.append(f"id IN ({','.join('?' for _ in id_values)})")
+            values.extend(id_values)
+        where = f" WHERE {' AND '.join(clauses)}" if clauses else ""
+        rows = self.connection.execute(
+            f"SELECT * FROM jobs{where} ORDER BY id", values
+        ).fetchall()
         return [dict(row) for row in rows]
 
     def mark_running(self, job_id: int) -> None:
@@ -541,10 +556,11 @@ class BatchManager:
         workers: int = 2,
         should_stop: Callable[[], bool] | None = None,
         on_result: Callable[[JobResult], None] | None = None,
+        job_ids: Iterable[int] | None = None,
     ) -> list[JobResult]:
         if workers < 1:
             raise ValueError("并发进程数必须至少为 1")
-        jobs = self.store.list_jobs(["PENDING"])
+        jobs = self.store.list_jobs(["PENDING"], job_ids=job_ids)
         results: list[JobResult] = []
         with ProcessPoolExecutor(max_workers=workers) as executor:
             pending_jobs = iter(jobs)

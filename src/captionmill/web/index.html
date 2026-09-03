@@ -68,6 +68,7 @@
       <button id="resetBtn">重新处理选中任务</button>
       <button id="openBtn">打开输出文件夹</button>
     </div>
+    <p class="intro">不勾选任务时处理全部等待任务；勾选后只处理所选任务中处于等待状态的项目。</p>
     <div id="message" class="notice">请填写输入和输出文件夹。</div>
   </section>
 
@@ -125,15 +126,16 @@ async function refreshJobs() {
 }
 function escapeHtml(value){ const d=document.createElement("div"); d.textContent=String(value); return d.innerHTML; }
 function statusText(s){ return {PENDING:"等待",RUNNING:"处理中",SUCCESS:"成功",FAILED:"失败"}[s]||s; }
+function selectedJobIds(){ return [...document.querySelectorAll(".job-check:checked")].map(x=>Number(x.value)); }
 async function refreshStatus(){
   try { const s=await api("/api/status"); setRunning(s.running); show(s.message,!!s.last_error); if(s.running) await refreshJobs(); }
   catch(e){ show(e.message,true); }
 }
 $("scanBtn").onclick=async()=>{try{show("正在扫描……");const d=await api("/api/scan",{method:"POST",body:JSON.stringify(paths())});show(`扫描完成：发现 ${d.discovered} 个视频，恢复 ${d.recovered} 个中断任务`);await refreshJobs();}catch(e){show(e.message,true)}};
-$("startBtn").onclick=async()=>{try{const p={...paths(),workers:Number($("workers").value),skip_start:Number($("skipStart").value),skip_end:Number($("skipEnd").value),enable_paid_review:$("paidReview").checked};await api("/api/run",{method:"POST",body:JSON.stringify(p)});setRunning(true);show("批量处理已经开始");}catch(e){show(e.message,true)}};
+$("startBtn").onclick=async()=>{try{const ids=selectedJobIds();const p={...paths(),workers:Number($("workers").value),skip_start:Number($("skipStart").value),skip_end:Number($("skipEnd").value),enable_paid_review:$("paidReview").checked,job_ids:ids};await api("/api/run",{method:"POST",body:JSON.stringify(p)});setRunning(true);show(ids.length?`已开始处理所选 ${ids.length} 个任务中的等待项目`:"已开始处理全部等待任务");}catch(e){show(e.message,true)}};
 $("stopBtn").onclick=async()=>{try{await api("/api/stop",{method:"POST",body:"{}"});show("已请求安全停止，正在处理的视频结束后停止");}catch(e){show(e.message,true)}};
 $("refreshBtn").onclick=()=>refreshJobs().catch(e=>show(e.message,true));
-$("resetBtn").onclick=async()=>{try{const ids=[...document.querySelectorAll(".job-check:checked")].map(x=>Number(x.value));if(!ids.length)throw new Error("请先选择任务");if(!confirm(`确定删除 ${ids.length} 个任务的旧结果并重新处理吗？`))return;await api("/api/reset",{method:"POST",body:JSON.stringify({output_root:paths().output_root,job_ids:ids})});show("所选任务已恢复为等待状态");await refreshJobs();}catch(e){show(e.message,true)}};
+$("resetBtn").onclick=async()=>{try{const ids=selectedJobIds();if(!ids.length)throw new Error("请先选择任务");if(!confirm(`确定删除 ${ids.length} 个任务的旧结果并重新处理吗？`))return;await api("/api/reset",{method:"POST",body:JSON.stringify({output_root:paths().output_root,job_ids:ids})});show("所选任务已恢复为等待状态");await refreshJobs();}catch(e){show(e.message,true)}};
 $("openBtn").onclick=async()=>{try{await api("/api/open-output",{method:"POST",body:JSON.stringify({output_root:paths().output_root})});}catch(e){show(e.message,true)}};
 $("selectAll").onchange=e=>document.querySelectorAll(".job-check").forEach(x=>x.checked=e.target.checked);
 setInterval(refreshStatus,2000);

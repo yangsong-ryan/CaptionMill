@@ -2,6 +2,7 @@ import json
 import sqlite3
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from unittest.mock import patch
 
@@ -160,6 +161,58 @@ class JobStoreTests(unittest.TestCase):
                 recovered = manager.store.list_jobs()[0]
                 self.assertEqual(recovered["status"], "SUCCESS")
                 self.assertEqual(recovered["output_directory"], str(final_dir))
+            finally:
+                manager.close()
+
+
+class SelectedBatchTests(unittest.TestCase):
+    def _manager_with_two_videos(self, root: Path) -> tuple[BatchManager, list[dict]]:
+        videos = root / "videos"
+        videos.mkdir()
+        (videos / "第一集.mp4").write_bytes(b"video-1")
+        (videos / "第二集.mp4").write_bytes(b"video-2")
+        manager = BatchManager(root / "output")
+        manager.store.scan_directory(videos)
+        return manager, manager.store.list_jobs()
+
+    def test_run_only_processes_selected_pending_jobs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manager, jobs = self._manager_with_two_videos(root)
+            try:
+                settings = BatchSettings(output_root=str(manager.output_root))
+                with (
+                    patch("captionmill.batch.ProcessPoolExecutor", ThreadPoolExecutor),
+                    patch("captionmill.batch.process_video", side_effect=write_valid_output),
+                ):
+                    results = manager.run(settings, workers=2, job_ids=[jobs[1]["id"]])
+                self.assertEqual([result.job_id for result in results], [jobs[1]["id"]])
+                statuses = {
+                    job["id"]: job["status"] for job in manager.store.list_jobs()
+                }
+                self.assertEqual(statuses[jobs[0]["id"]], "PENDING")
+                self.assertEqual(statuses[jobs[1]["id"]], "SUCCESS")
+            finally:
+                manager.close()
+
+    def test_run_without_selection_processes_all_pending_jobs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            manager, jobs = self._manager_with_two_videos(root)
+            try:
+                settings = BatchSettings(output_root=str(manager.output_root))
+                with (
+                    patch("captionmill.batch.ProcessPoolExecutor", ThreadPoolExecutor),
+                    patch("captionmill.batch.process_video", side_effect=write_valid_output),
+                ):
+                    results = manager.run(settings, workers=2)
+                self.assertEqual(
+                    {result.job_id for result in results},
+                    {job["id"] for job in jobs},
+                )
+                self.assertTrue(
+                    all(job["status"] == "SUCCESS" for job in manager.store.list_jobs())
+                )
             finally:
                 manager.close()
 

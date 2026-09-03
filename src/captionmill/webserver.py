@@ -78,6 +78,8 @@ class WebApplicationState:
             input_dir = Path(str(payload["input_dir"])).expanduser().resolve()
             output_root = Path(str(payload["output_root"])).expanduser().resolve()
             workers = int(payload.get("workers", 2))
+            raw_job_ids = payload.get("job_ids") or []
+            selected_job_ids = [int(job_id) for job_id in raw_job_ids] or None
             manager = BatchManager(output_root)
             recovered = manager.recover()
             discovered = manager.store.scan_directory(input_dir)
@@ -92,9 +94,14 @@ class WebApplicationState:
                 skip_end=float(payload.get("skip_end", 35.0)),
             )
             with self.lock:
+                scope = (
+                    f"所选 {len(selected_job_ids)} 个任务中处于等待状态的任务"
+                    if selected_job_ids is not None
+                    else "全部等待任务"
+                )
                 self.message = (
                     f"发现 {discovered} 个视频，恢复 {recovered} 个中断任务，"
-                    f"正在使用 {workers} 个进程处理"
+                    f"正在使用 {workers} 个进程处理{scope}"
                 )
 
             def on_result(_result: object) -> None:
@@ -106,6 +113,7 @@ class WebApplicationState:
                 workers=workers,
                 should_stop=self.stop_event.is_set,
                 on_result=on_result,
+                job_ids=selected_job_ids,
             )
             success_count = sum(item.success for item in results)
             failed_count = len(results) - success_count
