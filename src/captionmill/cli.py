@@ -210,7 +210,7 @@ def _batch_reset(args: argparse.Namespace) -> int:
 def _web(args: argparse.Namespace) -> int:
     from captionmill.webserver import serve_web
 
-    serve_web(port=args.port, open_browser=not args.no_browser)
+    serve_web(host=args.host, port=args.port, open_browser=not args.no_browser)
     return 0
 
 
@@ -316,7 +316,12 @@ def build_parser() -> argparse.ArgumentParser:
     batch_reset_parser.add_argument("--job-id", type=int, nargs="+", required=True)
     batch_reset_parser.set_defaults(handler=_batch_reset)
 
-    web_parser = subparsers.add_parser("web", help="启动只在本机访问的批量处理前台")
+    web_parser = subparsers.add_parser("web", help="启动批量处理 Web 前台")
+    web_parser.add_argument(
+        "--host",
+        default="127.0.0.1",
+        help="监听地址；默认仅本机访问，远程访问可使用 0.0.0.0",
+    )
     web_parser.add_argument("--port", type=int, default=8765)
     web_parser.add_argument(
         "--no-browser", action="store_true", help="启动后不自动打开浏览器"

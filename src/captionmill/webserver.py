@@ -306,11 +306,15 @@ class CaptionMillRequestHandler(BaseHTTPRequestHandler):
 
 
 def serve_web(host: str = "127.0.0.1", port: int = 8765, open_browser: bool = True) -> None:
-    if host not in {"127.0.0.1", "localhost", "::1"}:
-        raise ValueError("为了保护本地文件，Web 前台只允许绑定本机地址")
+    if host not in {"127.0.0.1", "localhost", "::1", "0.0.0.0"}:
+        raise ValueError("监听地址只支持本机地址或 0.0.0.0")
     server = CaptionMillWebServer((host, port))
     url = f"http://127.0.0.1:{server.server_port}/"
-    print(f"CaptionMill 本地前台已启动：{url}")
+    if host == "0.0.0.0":
+        print(f"CaptionMill Web 前台已启动，监听所有 IPv4 网卡：{host}:{server.server_port}")
+        print("请使用这台 Linux 的 IP 地址访问，不要使用 0.0.0.0 作为浏览器地址。")
+    else:
+        print(f"CaptionMill 本地前台已启动：{url}")
     print("按 Ctrl+C 可以关闭。视频和任务数据不会上传到这个网页。")
     if open_browser:
         threading.Timer(0.4, lambda: webbrowser.open(url)).start()

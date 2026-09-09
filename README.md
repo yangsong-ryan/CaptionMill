@@ -63,6 +63,16 @@ macOS 或 Linux：
 .venv/bin/captionmill web
 ```
 
+默认只允许 Linux 本机访问。如果需要让同一局域网中的 Mac 直接访问，可以显式监听
+所有 IPv4 网卡：
+
+```bash
+.venv/bin/captionmill web --host 0.0.0.0 --no-browser
+```
+
+然后在 Mac 浏览器访问 `http://Linux_IP:8765/`。只有在确认 Linux 防火墙和网络环境
+可信时才建议这样开放；不需要远程访问时请保留默认的 `127.0.0.1`。
+
 Windows 可以双击：
 
 ```text
